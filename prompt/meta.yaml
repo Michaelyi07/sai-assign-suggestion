@@ -1,0 +1,23 @@
+task: lead_assign
+version: v1
+prompt_file: prompt_v1.md
+schema_file: output_schema.json
+model:
+  gateway: S5-GW（模型网关与 AI 复核队列，本单走桩）
+  temperature: 0.2
+limits:
+  reason_max_chars: 40
+  caution_max_chars: 30
+  candidates: 3
+  max_attempts: 3   # 重试按模型调用约定，违规上下文追加进提示；耗尽后任务失败
+review:
+  level: L2
+  queue: 招商主管复核队列（S5-GW，本单走桩）
+privacy:
+  staff_placeholder_pattern: '\[STAFF_[0-9]+\]'
+  forbid_real_names_in_request_body: true
+integration_points:
+  ranking: S2 排序函数（五因子，本单走桩，顺序即排名）
+  crm_assignment: S2-CRM 分配接口（审批通过后写回负责人，本单走桩）
+  message_center: 平台消息中心（通知被分配人，本单走桩）
+  iam: S2-IAM 身份/角色/数据范围（主管判定，本单走桩）

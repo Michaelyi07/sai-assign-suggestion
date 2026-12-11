@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lead_assign output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidates"],
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["staff_ref", "reason"],
+        "properties": {
+          "staff_ref": {
+            "type": "string",
+            "pattern": "^\\[STAFF_[0-9]+\\]$",
+            "description": "员工匿名占位，与提示词输入中的占位一致"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "一句推荐理由，不超过 40 字"
+          },
+          "caution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "可选提醒，不超过 30 字，如「当前负荷偏高」"
+          }
+        }
+      }
+    }
+  }
+}
