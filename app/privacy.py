@@ -14,10 +14,13 @@ def staff_ref(staff_no: int) -> str:
 
 
 def scrub_names(text: str, name_to_ref: dict[str, str]) -> str:
-    """防御性脱敏：自由文本字段中若出现员工姓名，一律替换为 [STAFF_n] 占位。"""
-    for name, ref in name_to_ref.items():
+    """防御性脱敏：自由文本字段中若出现员工姓名，一律替换为 [STAFF_n] 占位。
+
+    长名优先替换，防止短名作为子串先被替换（如「林晓」先于「林晓峰明」命中）。
+    """
+    for name in sorted(name_to_ref, key=len, reverse=True):
         if name:
-            text = text.replace(name, ref)
+            text = text.replace(name, name_to_ref[name])
     return text
 
 

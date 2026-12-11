@@ -214,6 +214,13 @@ def test_boundary_schema_file_reason_41_direct(seeded):
     assert any("caution" in e for e in errs2)
 
 
+def test_scrub_names_longest_first():
+    """长名优先：短名是长名的子串时不会被误替换。"""
+    from app.privacy import scrub_names
+    out = scrub_names("林晓峰明和林晓", {"林晓": "[STAFF_9]", "林晓峰明": "[STAFF_8]"})
+    assert out == "[STAFF_8]和[STAFF_9]"
+
+
 # ---------- 其他守卫 ----------
 def test_get_returns_candidates_factors_reasons(seeded, client):
     client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)

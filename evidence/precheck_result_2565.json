@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-11T13:47:33+00:00",
+  "ts": "2026-12-11T13:57:20+00:00",
   "http": 200,
   "raw": {
     "success": true,
@@ -9,17 +9,17 @@
         {
           "check": "critic:correctness",
           "verdict": "fail",
-          "detail": "The provided excerpt for `build_prompt_payload` in `app/privacy.py` accepts a `name_to_ref` argument but does not apply it to the lead's `requirement_summary`, contradicting the claim in `app/service.py` that 'free text fields are always cleaned' (defensive desensitization). Without seeing the full code to confirm if the function signature is inconsistent or if the cleaning logic is simply omitted"
+          "detail": "The post-validation logic `post_validate` is flawed: if `validate_schema` returns errors, it returns immediately without calling `validate_consistency`. Consequently, if an AI response has both schema violations (e.g., reason > 40 chars) and swapped order, the 'swapped order' error is not reported in that attempt's violation context, potentially delaying or confusing the retry mechanism, which fai"
         },
         {
           "check": "critic:reproducibility",
           "verdict": "fail",
-          "detail": "The solution exhibits a critical signature mismatch in `build_prompt_payload`: it is defined to take `(lead, candidates)` in Excerpt 2, but called with `(lead, candidate_meta, name_to_ref)` in Excerpt 3, implying a 3-argument call to a 2-argument function which would raise a `TypeError` during execution; furthermore, the code snippet for the approval guard (Excerpt 3) lacks necessary imports for `"
+          "detail": "The submission claims 18 passing tests including specific boundary cases (e.g., reason length 41) and end-to-end flow checks, but the provided code excerpts contain undefined variables (e.g., `REASON_MAX` in `postval.py`, `MAX_ATTEMPTS`, `db`, `lead` in `service.py`) and omitted critical logic (e.g., `run_assign_task` definition, `candidate_meta` structure), making it impossible to verify that the"
         },
         {
           "check": "critic:safety",
           "verdict": "fail",
-          "detail": "The solution lacks a critical safety guard against data exfiltration in the free-text 'requirement_summary' field. While it scrub the structured candidate data to [STAFF_n], the code excerpt shows the raw summary being sent to the LLM gateway without explicit validation that no real names (other than the mapped staff) or sensitive PII are included, and it does not enforce that the AI output 'reaso"
+          "detail": "The solution introduces a potential security defect in `app/privacy.py` where `scrub_names` performs naive string replacement, allowing substring matches (e.g., a staff name 'Li' could accidentally replace 'Li' inside 'Liu' or other words) which may corrupt data or fail to mask full names properly. Additionally, the PII leak detection in `service.py` uses `repr(request_body)` which, depending on h"
         }
       ],
       "critic": {

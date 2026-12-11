@@ -77,7 +77,5 @@ def validate_consistency(output: dict, top3_refs: list[str]) -> list[str]:
 
 
 def post_validate(output: dict, top3_refs: list[str]) -> list[str]:
-    errs = validate_schema(output)
-    if not errs:
-        errs = validate_consistency(output, top3_refs)
-    return errs
+    """两类校验都执行：即使 Schema 有违规也同时报告顺序/集合问题，让一次重试修完所有违规。"""
+    return validate_schema(output) + validate_consistency(output, top3_refs)
