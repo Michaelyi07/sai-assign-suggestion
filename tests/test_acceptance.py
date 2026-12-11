@@ -146,6 +146,30 @@ def test_prompt_renders_input_fields(seeded, client):
             assert str(v) in prompt        # 因子原始值（脱敏后随占位出现）
 
 
+def test_free_text_scrubbed_and_retry_context_in_input(seeded, client, db):
+    """防御性脱敏：需求摘要中出现员工姓名时，出站体一律替换为 [STAFF_n]；
+    重试的违规上下文同时进渲染提示词与结构化输入。"""
+    from app.models import Lead
+    lead = Lead(org_id=seeded["lead_free"].org_id, site_id=seeded["lead_free"].site_id,
+                industry="智能制造", initial_tier="A档", owner_staff_id=None,
+                requirement_summary="需求紧急，林晓峰此前跟进过该客户的同类产线，请优先评估")
+    db.add(lead)
+    db.commit()
+    db.refresh(lead)
+    gateway_stub.scenario = "swapped"
+    gateway_stub.fail_times = 1
+    r = client.post(SUG_PATH.format(lead_id=lead.id), headers=SUP)
+    assert r.status_code == 200
+    first, second = gateway_stub.calls[0], gateway_stub.calls[1]
+    # 自由文本中的员工姓名已被替换为占位符
+    assert "林晓峰" not in repr(first)
+    assert "[STAFF_301]" in first["input"]["lead"]["requirement_summary"]
+    assert "林晓峰" not in first["prompt"]
+    # 重试的违规上下文：渲染提示词与结构化输入都携带
+    assert "candidate order swapped" in second["prompt"]
+    assert "candidate order swapped" in second["input"]["violation_context"]
+
+
 def _staff_tokens(text: str) -> list[str]:
     import re
     return re.findall(r"\[STAFF_[^\]]*\]", text)

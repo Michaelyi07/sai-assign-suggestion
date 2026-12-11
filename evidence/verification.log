@@ -4,23 +4,24 @@ cachedir: .pytest_cache
 rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0
-collecting ... collected 16 items
+collecting ... collected 17 items
 
-tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries PASSED [  6%]
-tests/test_acceptance.py::test_ac1_set_mismatch_rejected PASSED          [ 12%]
-tests/test_acceptance.py::test_ac2_crm_writeback_only_after_approval PASSED [ 18%]
-tests/test_acceptance.py::test_ac2_reject_makes_no_crm_call PASSED       [ 25%]
-tests/test_acceptance.py::test_ac3_already_assigned_409 PASSED           [ 31%]
-tests/test_acceptance.py::test_ac3_reassign_permission_matrix PASSED     [ 37%]
-tests/test_acceptance.py::test_ac4_request_body_privacy PASSED           [ 43%]
-tests/test_acceptance.py::test_prompt_renders_input_fields PASSED        [ 50%]
-tests/test_acceptance.py::test_boundary_reason_41_chars_fails PASSED     [ 56%]
-tests/test_acceptance.py::test_boundary_caution_31_chars_fails PASSED    [ 62%]
-tests/test_acceptance.py::test_boundary_extra_key_rejected PASSED        [ 68%]
-tests/test_acceptance.py::test_boundary_schema_file_reason_41_direct PASSED [ 75%]
-tests/test_acceptance.py::test_get_returns_candidates_factors_reasons PASSED [ 81%]
-tests/test_acceptance.py::test_approval_selected_must_be_in_candidates PASSED [ 87%]
-tests/test_acceptance.py::test_approval_by_rep_forbidden PASSED          [ 93%]
+tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries PASSED [  5%]
+tests/test_acceptance.py::test_ac1_set_mismatch_rejected PASSED          [ 11%]
+tests/test_acceptance.py::test_ac2_crm_writeback_only_after_approval PASSED [ 17%]
+tests/test_acceptance.py::test_ac2_reject_makes_no_crm_call PASSED       [ 23%]
+tests/test_acceptance.py::test_ac3_already_assigned_409 PASSED           [ 29%]
+tests/test_acceptance.py::test_ac3_reassign_permission_matrix PASSED     [ 35%]
+tests/test_acceptance.py::test_ac4_request_body_privacy PASSED           [ 41%]
+tests/test_acceptance.py::test_prompt_renders_input_fields PASSED        [ 47%]
+tests/test_acceptance.py::test_free_text_scrubbed_and_retry_context_in_input PASSED [ 52%]
+tests/test_acceptance.py::test_boundary_reason_41_chars_fails PASSED     [ 58%]
+tests/test_acceptance.py::test_boundary_caution_31_chars_fails PASSED    [ 64%]
+tests/test_acceptance.py::test_boundary_extra_key_rejected PASSED        [ 70%]
+tests/test_acceptance.py::test_boundary_schema_file_reason_41_direct PASSED [ 76%]
+tests/test_acceptance.py::test_get_returns_candidates_factors_reasons PASSED [ 82%]
+tests/test_acceptance.py::test_approval_selected_must_be_in_candidates PASSED [ 88%]
+tests/test_acceptance.py::test_approval_by_rep_forbidden PASSED          [ 94%]
 tests/test_acceptance.py::test_manual_designation_requires_reason PASSED [100%]
 
 ============================== warnings summary ===============================
@@ -33,4 +34,4 @@ tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries
     util.warn_deprecated(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 16 passed, 2 warnings in 4.94s ========================
+======================= 17 passed, 2 warnings in 5.37s ========================

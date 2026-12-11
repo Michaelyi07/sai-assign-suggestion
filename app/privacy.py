@@ -13,15 +13,27 @@ def staff_ref(staff_no: int) -> str:
     return f"[STAFF_{staff_no}]"
 
 
-def build_prompt_payload(lead, candidates: list[dict]) -> dict:
+def scrub_names(text: str, name_to_ref: dict[str, str]) -> str:
+    """防御性脱敏：自由文本字段中若出现员工姓名，一律替换为 [STAFF_n] 占位。"""
+    for name, ref in name_to_ref.items():
+        if name:
+            text = text.replace(name, ref)
+    return text
+
+
+def build_prompt_payload(lead, candidates: list[dict], name_to_ref: dict[str, str] | None = None) -> dict:
     """candidates: [{"staff_id", "staff_no", "factor_values", ...}]（按程序排名顺序）。
 
-    输出脱敏 payload：员工只出现 staff_ref 与因子原始值，无姓名。
+    输出脱敏 payload：员工只出现 staff_ref 与因子原始值，无姓名；
+    自由文本字段（requirement_summary）经 scrub_names 防御性清洗。
     """
+    summary = lead.requirement_summary
+    if name_to_ref:
+        summary = scrub_names(summary, name_to_ref)
     return {
         "lead": {
             "industry": lead.industry,
-            "requirement_summary": lead.requirement_summary,
+            "requirement_summary": summary,
             "initial_tier": lead.initial_tier,
         },
         "candidates": [

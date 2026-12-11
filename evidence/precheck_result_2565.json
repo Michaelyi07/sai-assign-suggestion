@@ -1,0 +1,38 @@
+{
+  "ts": "2026-12-11T13:42:46+00:00",
+  "http": 200,
+  "raw": {
+    "success": true,
+    "data": {
+      "would_pass": false,
+      "defects": [
+        {
+          "check": "critic:correctness",
+          "verdict": "fail",
+          "detail": "The retry loop logic is flawed: the violation feedback is appended only to the rendered prompt text, not to the structured 'input' payload sent to the gateway. Since most modern LLM APIs and stubs rely on the structured input (or treat the prompt as just instructions, not data) to maintain context or follow schema constraints, the model may not 'see' the previous errors in the data context, making"
+        },
+        {
+          "check": "critic:reproducibility",
+          "verdict": "fail",
+          "detail": "The acceptance claims state 16 tests passed, but the solution only explicitly accounts for 8 (4 AC tests + 4 boundary cases + 2 implied), leaving the remaining 8 tests unaccounted for in the reproducibility narrative; furthermore, the service logic snippet shows a bug in the candidate construction list comprehension (`for i, c in enumerate(...)`) which lacks proper indexing into the `ordered` list"
+        },
+        {
+          "check": "critic:safety",
+          "verdict": "fail",
+          "detail": "The solution fails AC4 because the prompt payload includes `requirement_summary`, a free-text field that is not sanitized for employee names or `[STAFF_n]` tokens; while the test checks the request body, the underlying data model allows PII to leak if the summary contains unmasked names, violating the strict 'no names' constraint for model input."
+        }
+      ],
+      "critic": {
+        "passed": false,
+        "score": 4,
+        "blocked_by": [
+          "correctness",
+          "reproducibility"
+        ],
+        "reason": "blocked by lens(es): correctness, reproducibility"
+      },
+      "note": "dry-run only — nothing was submitted; the formal review may still differ"
+    },
+    "error": null
+  }
+}

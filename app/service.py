@@ -38,11 +38,15 @@ def run_assign_task(db: Session, lead: Lead, caller_staff_id: uuid.UUID) -> Lead
         raise AssignTaskError("STAFF_NOT_FOUND", f"ranking returned unknown staff_no: {missing}")
     ordered = [by_no[n] for n in top3_nos]
 
+    # 全站员工姓名 → 占位符映射（防御性脱敏：自由文本中的员工姓名一律替换为 [STAFF_n]）
+    all_staff = db.query(Staff).filter(Staff.deleted_at.is_(None)).all()
+    name_to_ref = {s.name: staff_ref(s.staff_no) for s in all_staff}
+
     # 脱敏出站 payload（员工只以 [STAFF_n]，因子原始值来自排序桩）
     candidate_meta = [{"staff_id": s.id, "staff_no": s.staff_no,
                        "factor_values": top3[i]["factor_values"]}
                       for i, s in enumerate(ordered)]
-    payload = build_prompt_payload(lead, candidate_meta)
+    payload = build_prompt_payload(lead, candidate_meta, name_to_ref)
     top3_refs = [staff_ref(s.staff_no) for s in ordered]
 
     sug = LeadAssignSuggestion(
@@ -58,8 +62,9 @@ def run_assign_task(db: Session, lead: Lead, caller_staff_id: uuid.UUID) -> Lead
     violations: list[str] = []
     violation_text = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        # 出站模型请求体：渲染后的提示词 + 结构化输入（员工全程仅 [STAFF_n] 占位）
-        request_body = {"prompt": render_prompt(payload, violation_text), "input": payload}
+        # 出站模型请求体：渲染后的提示词 + 结构化输入（两者都携带违规上下文；员工全程仅 [STAFF_n] 占位）
+        retry_input = payload if not violation_text else {**payload, "violation_context": violation_text}
+        request_body = {"prompt": render_prompt(payload, violation_text), "input": retry_input}
         output = gateway_stub.call_model(request_body)
         sug.model_request_snapshot = {"attempt": attempt, "request_body": request_body}
         errs = post_validate(output, top3_refs)
