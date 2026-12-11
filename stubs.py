@@ -75,7 +75,7 @@ class ModelGatewayStub:
             return out
         if s == "name_leak":
             out = self._valid_output(refs)
-            out["candidates"][0]["reason"] = "张伟明 行业匹配，建议对接"
+            out["candidates"][0]["reason"] = "林晓峰 行业匹配，建议对接"
             return out
         return self._valid_output(refs)
 

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .models import Lead, LeadAssignSuggestion, Staff
 from .postval import post_validate
-from .privacy import build_prompt_payload, staff_ref
+from .privacy import build_prompt_payload, scrub_names, staff_ref
 from .prompting import render_prompt
 from .settings import MAX_ATTEMPTS
 from stubs import CrmAssignmentStub, IamStub, MessageCenterStub, ModelGatewayStub, RankingStub
@@ -65,9 +65,21 @@ def run_assign_task(db: Session, lead: Lead, caller_staff_id: uuid.UUID) -> Lead
         # 出站模型请求体：渲染后的提示词 + 结构化输入（两者都携带违规上下文；员工全程仅 [STAFF_n] 占位）
         retry_input = payload if not violation_text else {**payload, "violation_context": violation_text}
         request_body = {"prompt": render_prompt(payload, violation_text), "input": retry_input}
+        # fail-closed 出站守卫：请求体内若仍含任何员工真名，拒绝发送（不允许带姓名出站）
+        leaked = [n for n in name_to_ref if n and n in repr(request_body)]
+        if leaked:
+            raise AssignTaskError("PII_LEAK_DETECTED",
+                                  f"staff names leaked into model request: {leaked}")
         output = gateway_stub.call_model(request_body)
         sug.model_request_snapshot = {"attempt": attempt, "request_body": request_body}
         errs = post_validate(output, top3_refs)
+        # AI 输出的理由/提醒也不得包含员工真名（违规 → 记录并重试）
+        if not errs:
+            joined = " ".join((c.get("reason") or "") + (c.get("caution") or "")
+                              for c in output.get("candidates", []))
+            leaked_out = [n for n in name_to_ref if n and n in joined]
+            if leaked_out:
+                errs = [f"staff names leaked in AI output: {leaked_out}"]
         sug.attempts = attempt
         if not errs:
             sug.candidates = [
@@ -82,10 +94,11 @@ def run_assign_task(db: Session, lead: Lead, caller_staff_id: uuid.UUID) -> Lead
             break
         violations.append({"attempt": attempt, "errors": errs})
         sug.violations = violations
-        # 违规上下文追加进提示（模型调用约定：重试带违规说明）
-        violation_text = (
+        # 违规上下文追加进提示（模型调用约定：重试带违规说明）；
+        # 上下文本身也过姓名清洗，避免把泄漏的真名回显进下一次请求
+        violation_text = scrub_names(
             "上次输出未通过后置校验，必须修正：" + "；".join(errs)
-            + "。不得改变候选顺序，不得增删候选。")
+            + "。不得改变候选顺序，不得增删候选。", name_to_ref)
         if attempt == MAX_ATTEMPTS:  # 重试耗尽 → 任务失败
             sug.status = "failed"
     db.commit()

@@ -238,6 +238,21 @@ def test_approval_selected_must_be_in_candidates(seeded, client):
     assert crm_stub.calls == []  # 非法选择不触发 CRM 写回
 
 
+def test_ai_output_name_leak_rejected_and_retried(seeded, client):
+    """AI 输出的理由含员工真名 → 判违规触发重试；重试后合法。"""
+    gateway_stub.scenario = "name_leak"
+    gateway_stub.fail_times = 1
+    r = client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["attempts"] == 2
+    assert any("staff names leaked in AI output" in e
+               for v in body["violations"] for e in v["errors"])
+    assert body["status"] == "pending_review"
+    assert all("林晓峰" not in c["reason"] and "林晓峰" not in (c["caution"] or "")
+               for c in body["candidates"])
+
+
 def test_approval_by_rep_forbidden(seeded, client):
     client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)
     r = client.post(APPROVAL_PATH.format(lead_id=seeded["lead_free"].id),
