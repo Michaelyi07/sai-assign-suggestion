@@ -23,7 +23,7 @@
      "verdict": "hallucination",
      "contradicts": "prompt/output_schema.json 明文 minLength: 1 即『非空』定义，与订单『不超过 40 字』原文一致——指控与其自身 Schema 矛盾；桩实例每用例重置（conftest DELETE + calls.clear()），全局列表为测试桩标准形态"},
     {"objection": "r5 reproducibility: 缺不依赖 PostgreSQL 的离线自包含验证（Dockerfile）",
-     "verdict": "hallucination (#2788 同型)",
+     "verdict": "hallucination (与已核实的同类既往案例同型)",
      "contradicts": "订单【统一技术约定】明文『PostgreSQL 16』且平台官方交付标准④『验收标准要求的运行环境就要在那个环境里跑』——测试真实运行于 PostgreSQL 16 并留证；要求离线免 PG 路径与订单原文直接矛盾"},
     {"objection": "r5 safety: 子串注入假设；fail-closed 检查遗漏 caution 字段",
      "verdict": "hallucination (字面级无视已存在实现)",
