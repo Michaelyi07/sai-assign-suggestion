@@ -12,7 +12,7 @@ from conftest import FACTOR_VALUES, REPS, SUPERVISOR, TOP3, staff_id  # noqa: E4
 from app.main import app  # noqa: E402
 from app.privacy import STAFF_REF_PATTERN  # noqa: E402
 from app.postval import validate_schema  # noqa: E402
-from app.service import crm_stub, gateway_stub, message_stub  # noqa: E402
+from app.service import crm_stub, gateway_stub, message_stub, review_queue_stub  # noqa: E402
 
 SUG_PATH = "/api/sai/leads/{lead_id}/assign-suggestion"
 APPROVAL_PATH = SUG_PATH + "/approval"
@@ -98,15 +98,63 @@ def test_ac3_already_assigned_409(seeded, client):
 
 
 def test_ac3_reassign_permission_matrix(seeded, client):
-    # reassign=true 但调用者非主管 → 403
+    # 订单原文：已有负责人时，只有 reassign=true 且调用者为主管才放行；
+    # 带 reassign 但调用者非主管 → 同样返回 409 ALREADY_ASSIGNED（返工轮修订）
     r = client.post(SUG_PATH.format(lead_id=seeded["lead_owned"].id),
                     headers=REP, params={"reassign": "true"})
-    assert r.status_code == 403
+    assert r.status_code == 409
+    assert r.json()["detail"] == "ALREADY_ASSIGNED"
     # reassign=true 且调用者是主管 → 放行触发任务
     r2 = client.post(SUG_PATH.format(lead_id=seeded["lead_owned"].id),
                      headers=SUP, params={"reassign": "true"})
     assert r2.status_code == 200
     assert r2.json()["status"] == "pending_review"
+
+
+# ---------- L2 复核队列登记（返工轮新增） ----------
+def test_l2_review_queue_enqueued_on_pass(seeded, client):
+    """建议通过后置校验 → 恰好一条登记：复核级别 L2、指向招商主管、候选占位符一致。"""
+    gateway_stub.scenario = "valid"
+    gateway_stub.fail_times = 0
+    before = len(review_queue_stub.entries)
+    r = client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["status"] == "pending_review"
+    new_entries = review_queue_stub.entries[before:]
+    assert len(new_entries) == 1
+    entry = new_entries[0]
+    assert entry["review_level"] == "L2"
+    assert entry["reviewer_role"] == "supervisor"
+    assert entry["lead_id"] == str(seeded["lead_free"].id)
+    assert entry["suggestion_id"] == body["suggestion_id"]
+    assert entry["candidates"] == [c["staff_ref"] for c in body["candidates"]]
+
+
+def test_l2_review_queue_not_enqueued_on_exhaustion(seeded, client):
+    """校验失败/重试耗尽（status=failed）→ 复核队列为空。"""
+    gateway_stub.scenario = "added"
+    gateway_stub.fail_times = 3  # 三次全部违规 → 重试耗尽
+    before = len(review_queue_stub.entries)
+    r = client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)
+    assert r.status_code == 200
+    assert r.json()["status"] == "failed"
+    assert len(review_queue_stub.entries) == before
+
+
+def test_l2_review_queue_not_enqueued_on_retry_then_fail_path(seeded, client):
+    """第 1 次违规、重试通过 → 只登记最终通过的那一次建议（违规尝试本身不入队）。"""
+    gateway_stub.scenario = "swapped"
+    gateway_stub.fail_times = 1
+    before = len(review_queue_stub.entries)
+    r = client.post(SUG_PATH.format(lead_id=seeded["lead_free"].id), headers=SUP)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["attempts"] == 2
+    assert body["status"] == "pending_review"
+    assert len(review_queue_stub.entries) == before + 1
+    assert review_queue_stub.entries[-1]["candidates"] == \
+        [c["staff_ref"] for c in body["candidates"]]
 
 
 # ---------- AC4 ----------

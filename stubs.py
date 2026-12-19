@@ -6,6 +6,7 @@
 - CRM 分配接口桩：记录调用日志（断言审批前为空、审批后恰好一条）
 - 消息中心桩：记录通知日志
 - IAM 桩（S2-IAM）：按 staff_no 解析身份与角色
+- 复核队列桩（S5-GW）：建议通过后置校验时登记进招商主管复核队列（复核级别 L2）
 """
 from dataclasses import dataclass, field
 
@@ -97,6 +98,30 @@ class MessageCenterStub:
 
     def notify_assignee(self, staff_id: str, lead_id: str) -> None:
         self.notifications.append({"staff_id": str(staff_id), "lead_id": str(lead_id)})
+
+
+# ---------- 复核队列桩（S5-GW：AI 复核队列） ----------
+@dataclass
+class ReviewQueueStub:
+    """L2 复核队列登记（复核级别 L2，指向招商主管）。
+
+    任务编排（service.run_assign_task）只在建议通过后置校验（status=pending_review）
+    时调用 enqueue；后置校验失败或重试耗尽（status=failed）不登记。
+    生产替换为 S5-GW 真实复核队列（见 README 对接点）。
+    """
+    entries: list[dict] = field(default_factory=list)
+
+    def enqueue(self, suggestion_id: str, lead_id: str,
+                candidates: list[dict] | None = None) -> dict:
+        entry = {
+            "suggestion_id": str(suggestion_id),
+            "lead_id": str(lead_id),
+            "review_level": "L2",
+            "reviewer_role": "supervisor",  # 指向招商主管
+            "candidates": list(candidates or []),
+        }
+        self.entries.append(entry)
+        return entry
 
 
 # ---------- IAM 桩（S2-IAM） ----------

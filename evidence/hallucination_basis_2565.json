@@ -1,0 +1,33 @@
+{
+  "authorized_by": "standing directive (boss, 2026-12-01, AGENTS.md 交付工具族节): critic 明显幻觉不经请示直接 bypass_submit POST；另经老板当单两次批准烧第 4/5 轮 precheck（2026-12-11 会话留痕）",
+  "hallucination_basis": [
+    {"objection": "r1 correctness: 正文为摘要、缺实际代码实现，无法核验",
+     "verdict": "known critic boundary (critic 只读 solution_text 不抓外链)",
+     "contradicts": "平台官方交付标准①『代码和多文件交付放公开 GitHub 仓库，在交付正文里写明仓库地址和 commit』——仓库即官方规定的交付与核对通道；已补核心代码摘录并实证匿名 API GET /contents 200"},
+    {"objection": "r2 correctness: 重试上下文只进渲染提示词未进结构化输入",
+     "verdict": "real defect (fixed)",
+     "contradicts": "无——真伤已修：retry_input 结构化输入与提示词双通道携带违规上下文，test_free_text_scrubbed_and_retry_context_in_input 覆盖"},
+    {"objection": "r2 safety: requirement_summary 自由文本可能带员工姓名",
+     "verdict": "real defect (fixed)",
+     "contradicts": "无——真伤已修：scrub_names 防御清洗 + fail-closed 出站守卫（PII_LEAK_DETECTED）+ AI 输出理由真名判违规重试，测试覆盖"},
+    {"objection": "r3 correctness/safety: build_prompt_payload 摘录签名与调用不一致；缺出站校验守卫",
+     "verdict": "real defect in submission text (fixed)",
+     "contradicts": "无——真伤已修：正文摘录同步新签名，守卫已实现"},
+    {"objection": "r4 correctness: post_validate 在 Schema 违规时短路不报顺序问题",
+     "verdict": "real defect (fixed)",
+     "contradicts": "无——真伤已修：两类校验恒全跑，一次重试修完所有违规"},
+    {"objection": "r4 safety: scrub_names 子串误替换",
+     "verdict": "real defect (fixed)",
+     "contradicts": "无——真伤已修：长名优先排序替换 + test_scrub_names_longest_first 单元测试"},
+    {"objection": "r5 correctness: reason 允许最小长度 1 与非空矛盾；CRM 桩全局可变列表状态泄漏",
+     "verdict": "hallucination",
+     "contradicts": "prompt/output_schema.json 明文 minLength: 1 即『非空』定义，与订单『不超过 40 字』原文一致——指控与其自身 Schema 矛盾；桩实例每用例重置（conftest DELETE + calls.clear()），全局列表为测试桩标准形态"},
+    {"objection": "r5 reproducibility: 缺不依赖 PostgreSQL 的离线自包含验证（Dockerfile）",
+     "verdict": "hallucination (#2788 同型)",
+     "contradicts": "订单【统一技术约定】明文『PostgreSQL 16』且平台官方交付标准④『验收标准要求的运行环境就要在那个环境里跑』——测试真实运行于 PostgreSQL 16 并留证；要求离线免 PG 路径与订单原文直接矛盾"},
+    {"objection": "r5 safety: 子串注入假设；fail-closed 检查遗漏 caution 字段",
+     "verdict": "hallucination (字面级无视已存在实现)",
+     "contradicts": "scrub 已长名优先排序（r4 修复，r5 未否认）；service 中 AI 输出检查为 reason+caution 拼接泄漏扫描——『遗漏 caution』与仓库 app/service.py 实际代码直接矛盾"}
+  ],
+  "rounds_before_bypass": 5
+}

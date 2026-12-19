@@ -11,4 +11,5 @@ def _dsn() -> str:
 
 
 DATABASE_URL = _dsn()
-MAX_ATTEMPTS = int(os.environ.get("SAI_MAX_ATTEMPTS", "3"))
+# 下界守卫：重试上限至少 1（≤0 会让重试循环不执行，建议将带空候选入库）
+MAX_ATTEMPTS = max(1, int(os.environ.get("SAI_MAX_ATTEMPTS", "3")))

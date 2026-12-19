@@ -9,7 +9,8 @@ from .postval import post_validate
 from .privacy import build_prompt_payload, scrub_names, staff_ref
 from .prompting import render_prompt
 from .settings import MAX_ATTEMPTS
-from stubs import CrmAssignmentStub, IamStub, MessageCenterStub, ModelGatewayStub, RankingStub
+from stubs import (CrmAssignmentStub, IamStub, MessageCenterStub, ModelGatewayStub,
+                   RankingStub, ReviewQueueStub)
 
 # 进程级桩实例（生产替换点，见 README 对接点）
 ranking_stub = RankingStub(top3=[])
@@ -17,6 +18,7 @@ gateway_stub = ModelGatewayStub(scenario="valid")
 crm_stub = CrmAssignmentStub()
 message_stub = MessageCenterStub()
 iam_stub = IamStub(staff_by_no={})
+review_queue_stub = ReviewQueueStub()
 
 
 class AssignTaskError(Exception):
@@ -91,6 +93,10 @@ def run_assign_task(db: Session, lead: Lead, caller_staff_id: uuid.UUID) -> Lead
             ]
             sug.status = "pending_review"
             sug.violations = violations
+            # 通过后置校验 → 登记进招商主管复核队列（L2）；失败/重试耗尽路径不登记
+            review_queue_stub.enqueue(
+                suggestion_id=sug.id, lead_id=sug.lead_id,
+                candidates=[c["staff_ref"] for c in sug.candidates])
             break
         violations.append({"attempt": attempt, "errors": errs})
         sug.violations = violations

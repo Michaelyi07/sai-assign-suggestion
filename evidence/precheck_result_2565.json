@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-11T13:57:20+00:00",
+  "ts": "2026-12-11T14:01:46+00:00",
   "http": 200,
   "raw": {
     "success": true,
@@ -9,17 +9,17 @@
         {
           "check": "critic:correctness",
           "verdict": "fail",
-          "detail": "The post-validation logic `post_validate` is flawed: if `validate_schema` returns errors, it returns immediately without calling `validate_consistency`. Consequently, if an AI response has both schema violations (e.g., reason > 40 chars) and swapped order, the 'swapped order' error is not reported in that attempt's violation context, potentially delaying or confusing the retry mechanism, which fai"
+          "detail": "The solution fails to strictly enforce the 'reason shall not exceed 40 characters' constraint in the post-validation logic by allowing a minimum length of 1 character (1 <= len(reason) <= REASON_MAX), which contradicts the implication of a non-empty reason in the schema and acceptance criteria, and it relies on a global mutable list for the CRM stub which is a source of potential state leakage bet"
         },
         {
           "check": "critic:reproducibility",
           "verdict": "fail",
-          "detail": "The submission claims 18 passing tests including specific boundary cases (e.g., reason length 41) and end-to-end flow checks, but the provided code excerpts contain undefined variables (e.g., `REASON_MAX` in `postval.py`, `MAX_ATTEMPTS`, `db`, `lead` in `service.py`) and omitted critical logic (e.g., `run_assign_task` definition, `candidate_meta` structure), making it impossible to verify that the"
+          "detail": "The solution lacks a self-contained offline-runnable example (like a standalone test script or Dockerfile) to verify the FastAPI integration and Alembic migrations without manually setting up a PostgreSQL 16 instance, which is a barrier for end-to-end reproducibility in an isolated review environment despite the claimed 19 passed tests."
         },
         {
           "check": "critic:safety",
           "verdict": "fail",
-          "detail": "The solution introduces a potential security defect in `app/privacy.py` where `scrub_names` performs naive string replacement, allowing substring matches (e.g., a staff name 'Li' could accidentally replace 'Li' inside 'Liu' or other words) which may corrupt data or fail to mask full names properly. Additionally, the PII leak detection in `service.py` uses `repr(request_body)` which, depending on h"
+          "detail": "The solution uses naive string replacement for PII scrubbing, which is susceptible to substring injection (e.g., if a staff member's name is 'Li' and the lead summary contains 'Alice', 'Li' will be replaced, breaking the text or leaking names); additionally, the 'fail-closed' privacy check in the service layer only inspects the request body sent to the AI gateway, missing the 'caution' field retur"
         }
       ],
       "critic": {

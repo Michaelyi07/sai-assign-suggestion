@@ -41,11 +41,10 @@ def trigger_assign_suggestion(
     caller = _caller(db, x_staff_no)
     lead = _get_lead(db, lead_id)
     if lead.owner_staff_id is not None:
-        # 线索已有负责人：不带 reassign → 409；带 reassign 但调用者非主管 → 403
-        if not reassign:
+        # 订单原文：线索已有负责人时触发返回 409 ALREADY_ASSIGNED，
+        # 除非请求带 reassign=true 且调用者为主管——其余情况（含带 reassign 但非主管）一律 409
+        if not (reassign and caller.role == "supervisor"):
             raise HTTPException(status_code=409, detail="ALREADY_ASSIGNED")
-        if caller.role != "supervisor":
-            raise HTTPException(status_code=403, detail="reassign requires supervisor")
     try:
         sug = run_assign_task(db, lead, caller.id)
     except AssignTaskError as e:

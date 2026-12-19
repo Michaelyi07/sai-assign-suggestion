@@ -37,3 +37,53 @@ tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ======================= 19 passed, 2 warnings in 5.59s ========================
+
+================================================================================
+Rework round 1 (2026-12-19): L2 review queue stub + 409 semantics fix
+- 3 new tests: L2 queue enqueue on pass / no enqueue on exhaustion / single
+  entry on retry-then-pass; reassign-by-non-supervisor now 409 ALREADY_ASSIGNED
+- Environment: Python 3.13, PostgreSQL 16.9, Windows; SAI_DATABASE_URL=PG16
+- Command: python -m pytest tests/test_acceptance.py -v
+================================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <repo-root>
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 22 items
+
+tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries PASSED [  4%]
+tests/test_acceptance.py::test_ac1_set_mismatch_rejected PASSED          [  9%]
+tests/test_acceptance.py::test_ac2_crm_writeback_only_after_approval PASSED [ 13%]
+tests/test_acceptance.py::test_ac2_reject_makes_no_crm_call PASSED       [ 18%]
+tests/test_acceptance.py::test_ac3_already_assigned_409 PASSED           [ 22%]
+tests/test_acceptance.py::test_ac3_reassign_permission_matrix PASSED     [ 27%]
+tests/test_acceptance.py::test_l2_review_queue_enqueued_on_pass PASSED   [ 31%]
+tests/test_acceptance.py::test_l2_review_queue_not_enqueued_on_exhaustion PASSED [ 36%]
+tests/test_acceptance.py::test_l2_review_queue_not_enqueued_on_retry_then_fail_path PASSED [ 40%]
+tests/test_acceptance.py::test_ac4_request_body_privacy PASSED           [ 45%]
+tests/test_acceptance.py::test_prompt_renders_input_fields PASSED        [ 50%]
+tests/test_acceptance.py::test_free_text_scrubbed_and_retry_context_in_input PASSED [ 54%]
+tests/test_acceptance.py::test_boundary_reason_41_chars_fails PASSED     [ 59%]
+tests/test_acceptance.py::test_boundary_caution_31_chars_fails PASSED    [ 63%]
+tests/test_acceptance.py::test_boundary_extra_key_rejected PASSED        [ 68%]
+tests/test_acceptance.py::test_boundary_schema_file_reason_41_direct PASSED [ 72%]
+tests/test_acceptance.py::test_scrub_names_longest_first PASSED          [ 77%]
+tests/test_acceptance.py::test_get_returns_candidates_factors_reasons PASSED [ 81%]
+tests/test_acceptance.py::test_approval_selected_must_be_in_candidates PASSED [ 86%]
+tests/test_acceptance.py::test_ai_output_name_leak_rejected_and_retried PASSED [ 90%]
+tests/test_acceptance.py::test_approval_by_rep_forbidden PASSED          [ 95%]
+tests/test_acceptance.py::test_manual_designation_requires_reason PASSED [100%]
+
+============================== warnings summary ===============================
+<venv>\Lib\site-packages\fastapi\testclient.py:1
+  <venv>\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_acceptance.py::test_ac1_swapped_order_fails_and_retries
+  <venv>\Lib\site-packages\alembic\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 22 passed, 2 warnings in 8.96s ========================
